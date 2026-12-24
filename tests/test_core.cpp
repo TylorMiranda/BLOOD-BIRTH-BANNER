@@ -1,0 +1,270 @@
+#include "Core/Identity.h"
+
+#include <cstdio>
+#include <fstream>
+#include <set>
+
+using namespace BBB::Core;
+
+namespace
+{
+	int failures = 0;
+	int checks = 0;
+
+	void Check(bool a_ok, const char* a_what, int a_line)
+	{
+		++checks;
+		if (!a_ok) {
+			++failures;
+			std::printf("FAIL line %d: %s\n", a_line, a_what);
+		}
+	}
+#define CHECK(x) Check(static_cast<bool>(x), #x, __LINE__)
+
+	std::ifstream Open(const std::string& a_name)
+	{
+		std::ifstream file("data/SKSE/Plugins/BloodBirthBanner/" + a_name);
+		if (!file) {
+			std::printf("cannot open %s\n", a_name.c_str());
+			std::exit(2);
+		}
+		return file;
+	}
+
+	Catalog LoadShipped()
+	{
+		Catalog c;
+		auto    a = Open("species.json");
+		auto    b = Open("bloodlines.json");
+		auto    d = Open("birthplaces.json");
+		auto    e = Open("banners.json");
+		auto    f = Open("backgrounds.json");
+		c.LoadSpecies(a);
+		c.LoadBloodlines(b);
+		Catalog::LoadOptions(d, c.birthplaces);
+		Catalog::LoadOptions(e, c.banners);
+		Catalog::LoadOptions(f, c.backgrounds);
+		return c;
+	}
+
+	Choices Sample()
+	{
+		return { "human", { "colovian", "nord" }, "bruma", { 170, 3, 9 }, "imperial_legion_veteran", "farmer" };
+	}
+
+	Date Next(Date a_date)
+	{
+		if (++a_date.day > kMonths[a_date.month - 1].days) {
+			a_date.day = 1;
+			if (++a_date.month > 12) {
+				a_date.month = 1;
+				++a_date.year;
+			}
+		}
+		return a_date;
+	}
+
+	void TestCalendar()
+	{
+		int total = 0;
+		for (const auto& m : kMonths) {
+			total += m.days;
+		}
+		CHECK(total == kDaysPerYear);
+		CHECK(DayOfYear({ 201, 1, 1 }) == 0);
+		CHECK(DayOfYear({ 201, 12, 31 }) == 364);
+		CHECK(!(Date{ 170, 2, 29 }.IsValid()));
+		CHECK(!(Date{ 170, 13, 1 }.IsValid()));
+		CHECK(!(Date{ 170, 0, 1 }.IsValid()));
+		CHECK(!(Date{ 170, 1, 0 }.IsValid()));
+		CHECK(ToString(kOpeningDay) == "17th of Last Seed, 4E 201");
+		CHECK(ToString(Date{ 170, 1, 1 }) == "1st of Morning Star, 4E 170");
+		CHECK(ToString(Date{ 170, 1, 12 }) == "12th of Morning Star, 4E 170");
+		CHECK(ToString(Date{ 170, 1, 22 }) == "22nd of Morning Star, 4E 170");
+
+		// The day before each edge turns exactly 35, the day after exactly 25, on the opening day.
+		CHECK(AgeOn({ 166, 8, 17 }, kOpeningDay) == 35);
+		CHECK(AgeOn(kEarliestBirth, kOpeningDay) == 34);
+		CHECK(!IsAllowedBirthdate({ 166, 8, 17 }));
+		CHECK(IsAllowedBirthdate(kEarliestBirth));
+		CHECK(IsAllowedBirthdate(kLatestBirth));
+		CHECK(!IsAllowedBirthdate({ 176, 8, 17 }));
+		CHECK(AgeOn(kLatestBirth, kOpeningDay) == 25);
+		CHECK(AgeOn({ 176, 8, 18 }, kOpeningDay) == 24);
+	}
+
+	void TestBirthsigns()
+	{
+		std::set<std::vector<int>> years;
+		for (int year = 166; year <= 176; ++year) {
+			std::vector<int> days;
+			for (int day = 0; day < kDaysPerYear; ++day) {
+				if (IsSerpentDay(year, day)) {
+					days.push_back(day);
+				}
+			}
+			CHECK(days.size() == kSerpentDaysPerYear);
+			years.insert(days);
+		}
+		CHECK(years.size() == 11);
+
+		// Every allowed birthday has a sign, and all thirteen can be reached.
+		std::set<Birthsign> seen;
+		int                 count = 0;
+		int                 serpent = 0;
+		for (Date d = kEarliestBirth; d <= kLatestBirth; d = Next(d)) {
+			const auto sign = BirthsignFor(d);
+			CHECK(sign == Birthsign::kSerpent || static_cast<int>(sign) == d.month);
+			seen.insert(sign);
+			++count;
+			serpent += sign == Birthsign::kSerpent;
+		}
+		CHECK(seen.size() == 13);
+		CHECK(count == 10 * kDaysPerYear - 1);
+		std::printf("birthdays: %d allowed, %d under the Serpent\n", count, serpent);
+
+		// Fixed results. If one of these changes, players' birthsigns have changed.
+		std::printf("Serpent days 4E 170:");
+		int hash = 0;
+		for (int day = 0; day < kDaysPerYear; ++day) {
+			if (IsSerpentDay(170, day)) {
+				std::printf(" %d", day);
+				hash = (hash * 31 + day) % 1000003;
+			}
+		}
+		std::printf(" (hash %d)\n", hash);
+		CHECK(hash == 170381);
+		CHECK(ToString(Birthsign::kWarrior) == "The Warrior");
+		CHECK(ToString(Birthsign::kSerpent) == "The Serpent");
+	}
+
+	void TestCatalog(const Catalog& a_catalog)
+	{
+		for (const auto& p : a_catalog.Check()) {
+			std::printf("data problem: %s\n", p.c_str());
+		}
+		CHECK(a_catalog.Check().empty());
+		CHECK(a_catalog.species.size() == 5);
+		CHECK(a_catalog.bloodlines.size() == 14);
+		CHECK(!Catalog::Find(a_catalog.birthplaces, "vivec"));
+		CHECK(!Catalog::Find(a_catalog.birthplaces, "aldruhn"));
+		std::printf("options: %zu bloodlines, %zu birthplaces, %zu banners, %zu backgrounds\n",
+			a_catalog.bloodlines.size(), a_catalog.birthplaces.size(), a_catalog.banners.size(), a_catalog.backgrounds.size());
+
+		const std::set<std::string> races{ "NordRace", "ImperialRace", "BretonRace", "RedguardRace", "HighElfRace",
+			"WoodElfRace", "DarkElfRace", "OrcRace", "KhajiitRace", "ArgonianRace" };
+		std::set<std::string> used;
+		for (const auto& b : a_catalog.bloodlines) {
+			CHECK(races.contains(b.race));
+			used.insert(b.race);
+		}
+		CHECK(used == races);
+
+		auto broken = a_catalog;
+		broken.banners.push_back(broken.banners.front());
+		broken.bloodlines.front().species = "dwemer";
+		CHECK(broken.Check().size() == 2);
+	}
+
+	void TestRules(const Catalog& a_catalog)
+	{
+		const auto only = [&](const Choices& a_choices, Problem a_problem) {
+			return Validate(a_catalog, a_choices) == std::vector{ a_problem };
+		};
+		CHECK(Validate(a_catalog, Sample()).empty());
+
+		auto c = Sample();
+		c.bloodlines = { "nord" };
+		CHECK(Validate(a_catalog, c).empty());
+		c.bloodlines = { "nord", "altmer" };
+		CHECK(Validate(a_catalog, c).empty());
+		c.bloodlines = {};
+		CHECK(only(c, Problem::kBloodlineCount));
+		c.bloodlines = { "nord", "breton", "altmer" };
+		CHECK(only(c, Problem::kBloodlineCount));
+		c.bloodlines = { "nord", "nord" };
+		CHECK(only(c, Problem::kDuplicateBloodline));
+		c.bloodlines = { "altmer" };
+		CHECK(only(c, Problem::kBloodlineNotOfSpecies));
+		c.bloodlines = { "nord", "khajiit" };
+		CHECK(only(c, Problem::kBloodlinesCannotMix));
+		c.bloodlines = { "nord", "falmer" };
+		CHECK(only(c, Problem::kUnknownBloodline));
+
+		c = Sample();
+		c.birthdate = { 166, 8, 17 };
+		CHECK(only(c, Problem::kTooOld));
+		c.birthdate = { 176, 8, 17 };
+		CHECK(only(c, Problem::kTooYoung));
+		c.birthdate = { 170, 2, 30 };
+		CHECK(only(c, Problem::kInvalidDate));
+
+		CHECK(Validate(a_catalog, {}).size() == 6);
+	}
+
+	void TestStore(const Catalog& a_catalog)
+	{
+		IdentityStore store;
+		CHECK(!store.Save());
+
+		auto bad = Sample();
+		bad.banner = "nobody";
+		CHECK(store.Confirm(a_catalog, bad) == std::vector{ Problem::kUnknownBanner });
+		CHECK(!store.Get());
+
+		CHECK(store.Confirm(a_catalog, Sample()).empty());
+		CHECK(store.Get()->choices == Sample());
+		CHECK(store.Get()->BloodlineShare("nord") == 50);
+		CHECK(store.Get()->BloodlineShare("colovian") == 50);
+		CHECK(store.Get()->BloodlineShare("altmer") == 0);
+
+		// Locked: a second set of choices is refused and changes nothing.
+		auto other = Sample();
+		other.bloodlines = { "breton" };
+		CHECK(store.Confirm(a_catalog, other) == std::vector{ Problem::kAlreadyConfirmed });
+		CHECK(store.Get()->choices == Sample());
+
+		const auto    saved = *store.Save();
+		IdentityStore loaded;
+		CHECK(loaded.Load(saved));
+		CHECK(loaded.Get() == store.Get());
+
+		// The stored birthsign wins over a recalculated one.
+		auto altered = *store.Get();
+		altered.birthsign = Birthsign::kSerpent;
+		CHECK(loaded.Load({ kFormatVersion, Encode(altered) }));
+		CHECK(loaded.Get()->birthsign == Birthsign::kSerpent);
+
+		// Every truncation, and trailing bytes, are refused without reading out of bounds.
+		for (std::size_t n = 0; n < saved.data.size(); ++n) {
+			CHECK(!Decode(kFormatVersion, std::span(saved.data).first(n)));
+		}
+		auto longer = saved.data;
+		longer.push_back(0);
+		CHECK(!Decode(kFormatVersion, longer));
+
+		// A save from a newer version is kept intact and cannot be overwritten.
+		IdentityStore newer;
+		CHECK(!newer.Load({ 99, { 1, 2, 3 } }));
+		CHECK(newer.IsUnreadable());
+		CHECK(newer.Confirm(a_catalog, Sample()) == std::vector{ Problem::kSaveUnreadable });
+		CHECK(newer.Save()->version == 99);
+		CHECK((newer.Save()->data == std::vector<std::uint8_t>{ 1, 2, 3 }));
+
+		newer.Reset();
+		CHECK(newer.Confirm(a_catalog, other).empty());
+		CHECK(newer.Get()->BloodlineShare("breton") == 100);
+	}
+}
+
+int main()
+{
+	const auto catalog = LoadShipped();
+	TestCalendar();
+	TestBirthsigns();
+	TestCatalog(catalog);
+	TestRules(catalog);
+	TestStore(catalog);
+	std::printf("%d checks, %d failed\n", checks, failures);
+	return failures ? 1 : 0;
+}

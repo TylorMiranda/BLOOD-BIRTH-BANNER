@@ -22,7 +22,7 @@ Your future remains your own.
 
 ## Status
 
-In design. Nothing is playable yet, and there is no download.
+In development. The identity rules and save storage are written. There is no menu yet, so nothing is playable, and there is no release.
 
 ## Requirements
 
@@ -30,4 +30,4 @@ In design. Nothing is playable yet, and there is no download.
 
 ## License
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). Includes [nlohmann/json](https://github.com/nlohmann/json), MIT.

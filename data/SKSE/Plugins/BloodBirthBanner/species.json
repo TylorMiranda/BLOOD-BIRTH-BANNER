@@ -1,0 +1,7 @@
+[
+  {"id": "human", "name": "Human", "mixesWith": ["human", "mer", "orc"]},
+  {"id": "mer", "name": "Mer", "mixesWith": ["human", "mer", "orc"]},
+  {"id": "orc", "name": "Orc", "mixesWith": ["human", "mer", "orc"]},
+  {"id": "khajiit", "name": "Khajiit", "mixesWith": ["khajiit"]},
+  {"id": "argonian", "name": "Argonian", "mixesWith": ["argonian"]}
+]

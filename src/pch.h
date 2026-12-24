@@ -1,0 +1,20 @@
+#pragma once
+
+#include "RE/Skyrim.h"
+#include "SKSE/SKSE.h"
+
+#include <array>
+#include <cstdint>
+#include <fstream>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The Windows headers define ERROR as a macro, which breaks REX::ERROR.
+#ifdef ERROR
+#	undef ERROR
+#endif
+
+using namespace std::literals;

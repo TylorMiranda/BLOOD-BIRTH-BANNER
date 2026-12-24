@@ -1,0 +1,19 @@
+[
+  {"id": "imperial_citizen", "name": "Imperial Citizen", "group": "Imperial"},
+  {"id": "imperial_legion_veteran", "name": "Imperial Legion Veteran", "group": "Imperial"},
+  {"id": "imperial_official", "name": "Imperial Official", "group": "Imperial"},
+  {"id": "stormcloak_sympathizer", "name": "Stormcloak Sympathizer", "group": "Skyrim"},
+  {"id": "hold_loyalist", "name": "Hold Loyalist", "group": "Skyrim"},
+  {"id": "independent", "name": "Independent", "group": "Skyrim"},
+  {"id": "house_redoran", "name": "House Redoran", "group": "Dunmeri"},
+  {"id": "house_hlaalu", "name": "House Hlaalu", "group": "Dunmeri"},
+  {"id": "house_telvanni", "name": "House Telvanni", "group": "Dunmeri"},
+  {"id": "house_indoril", "name": "House Indoril", "group": "Dunmeri"},
+  {"id": "house_dres", "name": "House Dres", "group": "Dunmeri"},
+  {"id": "stronghold_clan", "name": "Stronghold Clan", "group": "Tribal"},
+  {"id": "tribal", "name": "Tribal", "group": "Tribal"},
+  {"id": "mercenary", "name": "Mercenary", "group": "Other"},
+  {"id": "unaffiliated", "name": "Unaffiliated", "group": "Other"},
+  {"id": "exile", "name": "Exile", "group": "Other"},
+  {"id": "outcast", "name": "Outcast", "group": "Other"}
+]

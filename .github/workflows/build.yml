@@ -1,0 +1,64 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core tests
+        run: |
+          g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc -isystem lib tests/test_core.cpp -o test_core
+          ./test_core
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - uses: actions/cache@v4
+        with:
+          path: C:\Users\runneradmin\AppData\Local\.xmake\packages
+          key: xmake-${{ runner.os }}-${{ hashFiles('xmake.lua', 'lib/commonlibsse-ng/xmake.lua') }}
+
+      - name: Configure
+        run: xmake config -y -m releasedbg --skyrim_se=y --skyrim_ae=y --skyrim_vr=y
+
+      - name: Build
+        run: xmake build -y -v BloodBirthBanner
+
+      - name: Package for MO2 and Vortex
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item -Recurse data/* package
+          $dll = Get-ChildItem -Recurse build -Filter BloodBirthBanner.dll | Select-Object -First 1
+          if (-not $dll) { throw "BloodBirthBanner.dll was not built" }
+          Copy-Item $dll.FullName package/SKSE/Plugins
+
+      # Uploaded as a folder, so the download is itself a zip MO2 can install.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodBirthBanner
+          path: package
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BloodBirthBanner-pdb
+          path: build/**/BloodBirthBanner.pdb

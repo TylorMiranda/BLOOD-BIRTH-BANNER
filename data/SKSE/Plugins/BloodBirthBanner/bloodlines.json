@@ -1,0 +1,16 @@
+[
+  {"id": "nord", "name": "Nord", "species": "human", "race": "NordRace"},
+  {"id": "colovian", "name": "Colovian", "species": "human", "race": "ImperialRace"},
+  {"id": "nibenese", "name": "Nibenese", "species": "human", "race": "ImperialRace"},
+  {"id": "breton", "name": "Breton", "species": "human", "race": "BretonRace"},
+  {"id": "crown_redguard", "name": "Crown Redguard", "species": "human", "race": "RedguardRace"},
+  {"id": "forebear_redguard", "name": "Forebear Redguard", "species": "human", "race": "RedguardRace"},
+  {"id": "reachman", "name": "Reachman", "species": "human", "race": "BretonRace"},
+  {"id": "altmer", "name": "Altmer", "species": "mer", "race": "HighElfRace"},
+  {"id": "bosmer", "name": "Bosmer", "species": "mer", "race": "WoodElfRace"},
+  {"id": "house_dunmer", "name": "House Dunmer", "species": "mer", "race": "DarkElfRace"},
+  {"id": "ashlander_dunmer", "name": "Ashlander Dunmer", "species": "mer", "race": "DarkElfRace"},
+  {"id": "orsimer", "name": "Orsimer", "species": "orc", "race": "OrcRace"},
+  {"id": "khajiit", "name": "Khajiit", "species": "khajiit", "race": "KhajiitRace"},
+  {"id": "argonian", "name": "Argonian", "species": "argonian", "race": "ArgonianRace"}
+]
