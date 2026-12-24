@@ -24,6 +24,10 @@ Your future remains your own.
 
 In design. Nothing is playable yet, and there is no download.
 
+## Requirements
+
+- [AHHH SKIP!](https://github.com/TylorMiranda/AHHH-SKIP-): the optional skip for the opening carriage ride. Also in development, not released yet.
+
 ## License
 
 [GPL-3.0](LICENSE)
