@@ -13,7 +13,7 @@ namespace BBB::Core
 	struct Choices
 	{
 		std::string              species;
-		std::vector<std::string> bloodlines;  // one, or two; the first sets the playable race
+		std::vector<std::string> bloodlines;  // one, or two; the first must match the race the player made
 		std::string              birthplace;
 		Date                     birthdate;
 		std::string              banner;
@@ -33,6 +33,7 @@ namespace BBB::Core
 		kDuplicateBloodline,
 		kBloodlineNotOfSpecies,
 		kBloodlinesCannotMix,
+		kNotThisCharacter,  // the first bloodline is not the race the player made
 		kUnknownBirthplace,
 		kInvalidDate,
 		kTooOld,
@@ -60,6 +61,8 @@ namespace BBB::Core
 			return "the first bloodline does not belong to the chosen species";
 		case Problem::kBloodlinesCannotMix:
 			return "these bloodlines cannot mix";
+		case Problem::kNotThisCharacter:
+			return "the first bloodline does not match this character's race";
 		case Problem::kUnknownBirthplace:
 			return "unknown birthplace";
 		case Problem::kInvalidDate:
@@ -77,7 +80,8 @@ namespace BBB::Core
 	}
 
 	// Every reason the choices are not allowed. Empty means they are fine.
-	[[nodiscard]] inline std::vector<Problem> Validate(const Catalog& a_catalog, const Choices& a_choices)
+	// a_race is the editor ID of the race the player made in character creation.
+	[[nodiscard]] inline std::vector<Problem> Validate(const Catalog& a_catalog, const Choices& a_choices, std::string_view a_race)
 	{
 		std::vector<Problem> problems;
 
@@ -100,6 +104,9 @@ namespace BBB::Core
 				}
 				if (species && first->species != species->id) {
 					problems.push_back(Problem::kBloodlineNotOfSpecies);
+				}
+				if (!SameEditorID(first->race, a_race)) {
+					problems.push_back(Problem::kNotThisCharacter);
 				}
 				if (second) {
 					const auto* own = Catalog::Find(a_catalog.species, first->species);
@@ -245,7 +252,7 @@ namespace BBB::Core
 			std::vector<std::uint8_t> data;
 		};
 
-		std::vector<Problem> Confirm(const Catalog& a_catalog, const Choices& a_choices)
+		std::vector<Problem> Confirm(const Catalog& a_catalog, const Choices& a_choices, std::string_view a_race)
 		{
 			if (_identity) {
 				return { Problem::kAlreadyConfirmed };
@@ -253,7 +260,7 @@ namespace BBB::Core
 			if (_unreadable) {
 				return { Problem::kSaveUnreadable };
 			}
-			auto problems = Validate(a_catalog, a_choices);
+			auto problems = Validate(a_catalog, a_choices, a_race);
 			if (problems.empty()) {
 				_identity = Identity{ a_choices, BirthsignFor(a_choices.birthdate) };
 			}

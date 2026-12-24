@@ -55,7 +55,25 @@ namespace BBB::Commands
 				Say("3B: the option files are missing or broken. See BloodBirthBanner.log.");
 				return true;
 			}
-			const auto problems = Storage::Confirm({ "human", { "colovian", "nord" }, "bruma", { 170, 3, 9 }, "imperial_legion_veteran", "farmer" });
+
+			// The sample follows the character the player made, mixed where that is allowed.
+			const auto& data = Data::Options();
+			const auto  race = Storage::PlayerRace();
+			const auto  own = data.BloodlinesOf(race);
+			if (own.empty()) {
+				Say("3B: no bloodline uses this character's race (" + race + ").");
+				return true;
+			}
+			Core::Choices choices{ own.front()->species, { own.front()->id }, "bruma", { 170, 3, 9 }, "imperial_legion_veteran", "farmer" };
+			for (const auto& other : data.bloodlines) {
+				auto mixed = choices;
+				mixed.bloodlines.push_back(other.id);
+				if (!Core::SameEditorID(other.race, race) && Core::Validate(data, mixed, race).empty()) {
+					choices = std::move(mixed);
+					break;
+				}
+			}
+			const auto problems = Storage::Confirm(choices);
 			if (problems.empty()) {
 				Say("3B: sample identity set. Save, reload, then run BBBShow.");
 			}

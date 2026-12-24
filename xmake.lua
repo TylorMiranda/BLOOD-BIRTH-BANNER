@@ -7,7 +7,7 @@ set_config("skyrim_vr", true)
 includes("lib/commonlibsse-ng")
 
 set_project("BloodBirthBanner")
-set_version("0.1.0")
+set_version("0.2.0")
 set_license("GPL-3.0")
 set_languages("c++23")
 set_warnings("allextra")

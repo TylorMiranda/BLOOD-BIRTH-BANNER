@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cctype>
 #include <istream>
 #include <map>
 #include <stdexcept>
@@ -37,6 +38,14 @@ namespace BBB::Core
 		std::string region;  // hold, only used by birthplaces in Skyrim
 	};
 
+	// Editor IDs are not case sensitive.
+	[[nodiscard]] inline bool SameEditorID(std::string_view a_left, std::string_view a_right)
+	{
+		return std::ranges::equal(a_left, a_right, [](char l, char r) {
+			return std::tolower(static_cast<unsigned char>(l)) == std::tolower(static_cast<unsigned char>(r));
+		});
+	}
+
 	class Catalog
 	{
 	public:
@@ -51,6 +60,18 @@ namespace BBB::Core
 		{
 			const auto it = std::ranges::find(a_list, a_id, &T::id);
 			return it != a_list.end() ? std::addressof(*it) : nullptr;
+		}
+
+		// The bloodlines a character of this race can have as their first.
+		[[nodiscard]] std::vector<const Bloodline*> BloodlinesOf(std::string_view a_race) const
+		{
+			std::vector<const Bloodline*> result;
+			for (const auto& b : bloodlines) {
+				if (SameEditorID(b.race, a_race)) {
+					result.push_back(std::addressof(b));
+				}
+			}
+			return result;
 		}
 
 		// Each loader throws std::exception on malformed input.

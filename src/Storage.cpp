@@ -70,8 +70,9 @@ namespace BBB::Storage
 
 	std::vector<Core::Problem> Confirm(const Core::Choices& a_choices)
 	{
+		const auto       race = PlayerRace();
 		std::scoped_lock guard{ lock };
-		return store.Confirm(Data::Options(), a_choices);
+		return store.Confirm(Data::Options(), a_choices, race);
 	}
 
 	std::optional<Core::Identity> Get()
@@ -84,5 +85,13 @@ namespace BBB::Storage
 	{
 		std::scoped_lock guard{ lock };
 		return store.IsUnreadable();
+	}
+
+	std::string PlayerRace()
+	{
+		const auto* player = RE::PlayerCharacter::GetSingleton();
+		const auto* race = player ? player->GetRace() : nullptr;
+		const auto* editorID = race ? race->GetFormEditorID() : nullptr;
+		return editorID ? editorID : "";
 	}
 }

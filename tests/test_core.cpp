@@ -54,6 +54,18 @@ namespace
 		return { "human", { "colovian", "nord" }, "bruma", { 170, 3, 9 }, "imperial_legion_veteran", "farmer" };
 	}
 
+	// The race a player would have made for these choices.
+	std::string RaceFor(const Catalog& a_catalog, const Choices& a_choices)
+	{
+		const auto* line = a_choices.bloodlines.empty() ? nullptr : Catalog::Find(a_catalog.bloodlines, a_choices.bloodlines.front());
+		return line ? line->race : "";
+	}
+
+	std::vector<Problem> ValidateOwn(const Catalog& a_catalog, const Choices& a_choices)
+	{
+		return Validate(a_catalog, a_choices, RaceFor(a_catalog, a_choices));
+	}
+
 	Date Next(Date a_date)
 	{
 		if (++a_date.day > kMonths[a_date.month - 1].days) {
@@ -171,15 +183,15 @@ namespace
 	void TestRules(const Catalog& a_catalog)
 	{
 		const auto only = [&](const Choices& a_choices, Problem a_problem) {
-			return Validate(a_catalog, a_choices) == std::vector{ a_problem };
+			return ValidateOwn(a_catalog, a_choices) == std::vector{ a_problem };
 		};
-		CHECK(Validate(a_catalog, Sample()).empty());
+		CHECK(ValidateOwn(a_catalog, Sample()).empty());
 
 		auto c = Sample();
 		c.bloodlines = { "nord" };
-		CHECK(Validate(a_catalog, c).empty());
+		CHECK(ValidateOwn(a_catalog, c).empty());
 		c.bloodlines = { "nord", "altmer" };
-		CHECK(Validate(a_catalog, c).empty());
+		CHECK(ValidateOwn(a_catalog, c).empty());
 		c.bloodlines = {};
 		CHECK(only(c, Problem::kBloodlineCount));
 		c.bloodlines = { "nord", "breton", "altmer" };
@@ -201,7 +213,21 @@ namespace
 		c.birthdate = { 170, 2, 30 };
 		CHECK(only(c, Problem::kInvalidDate));
 
-		CHECK(Validate(a_catalog, {}).size() == 6);
+		CHECK(ValidateOwn(a_catalog, {}).size() == 6);
+
+		// A Nord who picks Breton blood first is asked about it; Breton as the second blood is fine.
+		c = Sample();
+		c.bloodlines = { "breton" };
+		CHECK(Validate(a_catalog, c, "NordRace") == std::vector{ Problem::kNotThisCharacter });
+		CHECK(Validate(a_catalog, c, "BretonRace").empty());
+		c.bloodlines = { "nord", "breton" };
+		CHECK(Validate(a_catalog, c, "nordrace").empty());
+		CHECK(Validate(a_catalog, c, "") == std::vector{ Problem::kNotThisCharacter });
+
+		CHECK(a_catalog.BloodlinesOf("NordRace").size() == 1);
+		CHECK(a_catalog.BloodlinesOf("ImperialRace").size() == 2);
+		CHECK(a_catalog.BloodlinesOf("BretonRace").size() == 2);
+		CHECK(a_catalog.BloodlinesOf("WolfRace").empty());
 	}
 
 	void TestStore(const Catalog& a_catalog)
@@ -211,10 +237,10 @@ namespace
 
 		auto bad = Sample();
 		bad.banner = "nobody";
-		CHECK(store.Confirm(a_catalog, bad) == std::vector{ Problem::kUnknownBanner });
+		CHECK(store.Confirm(a_catalog, bad, RaceFor(a_catalog, bad)) == std::vector{ Problem::kUnknownBanner });
 		CHECK(!store.Get());
 
-		CHECK(store.Confirm(a_catalog, Sample()).empty());
+		CHECK(store.Confirm(a_catalog, Sample(), RaceFor(a_catalog, Sample())).empty());
 		CHECK(store.Get()->choices == Sample());
 		CHECK(store.Get()->BloodlineShare("nord") == 50);
 		CHECK(store.Get()->BloodlineShare("colovian") == 50);
@@ -223,7 +249,7 @@ namespace
 		// Locked: a second set of choices is refused and changes nothing.
 		auto other = Sample();
 		other.bloodlines = { "breton" };
-		CHECK(store.Confirm(a_catalog, other) == std::vector{ Problem::kAlreadyConfirmed });
+		CHECK(store.Confirm(a_catalog, other, RaceFor(a_catalog, other)) == std::vector{ Problem::kAlreadyConfirmed });
 		CHECK(store.Get()->choices == Sample());
 
 		const auto    saved = *store.Save();
@@ -249,12 +275,12 @@ namespace
 		IdentityStore newer;
 		CHECK(!newer.Load({ 99, { 1, 2, 3 } }));
 		CHECK(newer.IsUnreadable());
-		CHECK(newer.Confirm(a_catalog, Sample()) == std::vector{ Problem::kSaveUnreadable });
+		CHECK(newer.Confirm(a_catalog, Sample(), RaceFor(a_catalog, Sample())) == std::vector{ Problem::kSaveUnreadable });
 		CHECK(newer.Save()->version == 99);
 		CHECK((newer.Save()->data == std::vector<std::uint8_t>{ 1, 2, 3 }));
 
 		newer.Reset();
-		CHECK(newer.Confirm(a_catalog, other).empty());
+		CHECK(newer.Confirm(a_catalog, other, RaceFor(a_catalog, other)).empty());
 		CHECK(newer.Get()->BloodlineShare("breton") == 100);
 	}
 
@@ -309,15 +335,15 @@ namespace
 			s.bloodlines = std::move(a_lines);
 			return s;
 		};
-		CHECK(Validate(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" })).empty());
-		CHECK(Validate(c, with("human", { "nord", "Lizards.esp|SaurianRace" })) == std::vector{ Problem::kBloodlinesCannotMix });
-		CHECK(Validate(c, with("human", { "nord", "Demons.esp|DemonRace" })).empty());
-		CHECK(Validate(c, with("Demons.esp|DemonRace", { "Demons.esp|DemonRace", "nord" })).empty());
-		CHECK(Validate(c, with("mer", { "Elves.esp|TallElfRace", "nord" })).empty());
+		CHECK(ValidateOwn(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" })).empty());
+		CHECK(ValidateOwn(c, with("human", { "nord", "Lizards.esp|SaurianRace" })) == std::vector{ Problem::kBloodlinesCannotMix });
+		CHECK(ValidateOwn(c, with("human", { "nord", "Demons.esp|DemonRace" })).empty());
+		CHECK(ValidateOwn(c, with("Demons.esp|DemonRace", { "Demons.esp|DemonRace", "nord" })).empty());
+		CHECK(ValidateOwn(c, with("mer", { "Elves.esp|TallElfRace", "nord" })).empty());
 
 		// A character of a modded race survives saving, and loading after the mod is removed.
 		IdentityStore store;
-		CHECK(store.Confirm(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" })).empty());
+		CHECK(store.Confirm(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" }), "SaurianRace").empty());
 		IdentityStore loaded;
 		CHECK(loaded.Load(*store.Save()));
 		CHECK(loaded.Get() == store.Get());
