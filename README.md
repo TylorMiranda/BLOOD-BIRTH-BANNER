@@ -1,0 +1,29 @@
+# Blood, Birth, & Banner
+
+**3B is your character's past.**
+
+Before you were Dragonborn, you were someone.
+
+Blood, Birth, & Banner (3B) is a lore-friendly character creation and personal history overhaul for The Elder Scrolls V: Skyrim.
+
+Define your ancestry, discover your birthsign, establish your birthplace, declare your allegiance, and determine the life you lived before arriving in Skyrim.
+
+Choose a single bloodline or inherit the characteristics of two. Establish your birthday within the Tamrielic calendar. Select from a wide range of geographic origins, political affiliations, and professional backgrounds drawn from across Tamriel.
+
+Your past influences your attributes, abilities, knowledge, limitations, and interactions with the world. The experiences you carry may prove invaluable in some circumstances and burdensome in others.
+
+An integrated personal history provides new meaning to Skyrim's original opening sequence while preserving your freedom to determine what happens afterward.
+
+Your ancestry is inherited.\
+Your history is written.\
+Your future remains your own.
+
+*Who... are you?*
+
+## Status
+
+In design. Nothing is playable yet, and there is no download.
+
+## License
+
+[GPL-3.0](LICENSE)

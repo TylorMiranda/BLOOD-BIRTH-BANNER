@@ -1,0 +1,36 @@
+# Build output
+.xmake/
+build/
+dist/
+out/
+vsxmake*/
+compile_commands.json
+*.dll
+*.pdb
+*.lib
+*.exp
+*.obj
+*.ilk
+
+# Compiled Papyrus (sources are .psc)
+*.pex
+
+# Packages
+*.zip
+*.7z
+*.rar
+*.bsa
+
+# Logs and backups
+*.log
+*.bak
+*.tmp
+
+# Editors and OS
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+desktop.ini
+.DS_Store
