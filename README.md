@@ -22,7 +22,9 @@ Your future remains your own.
 
 ## Status
 
-In development. The identity rules and save storage are written. There is no menu yet, so nothing is playable, and there is no release.
+In development. The identity rules and save storage are written. There is no menu yet, so nothing is playable, and the pre-release is a development build for testing only.
+
+Playable races added by other mods are picked up automatically. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Requirements
 

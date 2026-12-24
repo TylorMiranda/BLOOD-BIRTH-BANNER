@@ -1,8 +1,10 @@
 #include "Core/Identity.h"
+#include "Core/ModRaces.h"
 
 #include <cstdio>
 #include <fstream>
 #include <set>
+#include <sstream>
 
 using namespace BBB::Core;
 
@@ -255,6 +257,75 @@ namespace
 		CHECK(newer.Confirm(a_catalog, other).empty());
 		CHECK(newer.Get()->BloodlineShare("breton") == 100);
 	}
+
+	void TestModRaces(const Catalog& a_catalog)
+	{
+		const std::vector<ModRace> races{
+			{ "Skyrim.esm", "NordRace", "Nord" },            // built in
+			{ "Overhaul.esp", "highelfrace", "High Elf" },   // same race, other case
+			{ "Lizards.esp", "SaurianRace", "Saurian" },
+			{ "Lizards.esp", "SaurianRaceVampire", "Saurian" },
+			{ "Vampires.esp", "BornVampire", "Born Vampire" },  // no base race, so it stays
+			{ "A.esp", "FoxRace", "Fox" },
+			{ "B.esp", "FoxRace", "Fox" },
+			{ "Elves.esp", "TallElfRace", "Tall Elf" },
+			{ "Demons.esp", "DemonRace", "Demon" },
+			{ "Test.esp", "DebugRace", "Debug" },
+			{ "Test.esp", "NamelessRace", "" },
+		};
+		std::istringstream    file(R"([
+			{ "race": "elves.esp|tallelfrace", "species": "mer", "name": "Highborn" },
+			{ "race": "Demons.esp|DemonRace", "mixesWith": ["human", "nobody"] },
+			{ "race": "Lizards.esp|SaurianRace", "species": "typo" },
+			{ "race": "Test.esp|DebugRace", "hide": true }
+		])");
+		std::vector<RaceRule> rules;
+		LoadRaceRules(file, rules);
+
+		auto c = a_catalog;
+		AddModRaces(c, races, rules);
+		CHECK(c.Check().empty());
+		CHECK(c.bloodlines.size() == a_catalog.bloodlines.size() + 7);
+		CHECK(c.species.size() == a_catalog.species.size() + 6);
+		CHECK(!Catalog::Find(c.bloodlines, "Test.esp|DebugRace"));
+		CHECK(!Catalog::Find(c.bloodlines, "Lizards.esp|SaurianRaceVampire"));
+		CHECK(Catalog::Find(c.bloodlines, "Vampires.esp|BornVampire"));
+		CHECK(Catalog::Find(c.bloodlines, "Lizards.esp|SaurianRace")->species == "Lizards.esp|SaurianRace");
+		CHECK(Catalog::Find(c.bloodlines, "Elves.esp|TallElfRace")->species == "mer");
+		CHECK(Catalog::Find(c.bloodlines, "Elves.esp|TallElfRace")->name == "Highborn");
+		CHECK(Catalog::Find(c.bloodlines, "A.esp|FoxRace")->name != Catalog::Find(c.bloodlines, "B.esp|FoxRace")->name);
+		CHECK(Catalog::Find(c.bloodlines, "Test.esp|NamelessRace")->name == "NamelessRace");
+
+		// The result does not depend on load order.
+		auto reversed = races;
+		std::ranges::reverse(reversed);
+		auto d = a_catalog;
+		AddModRaces(d, reversed, rules);
+		CHECK(std::ranges::equal(c.bloodlines, d.bloodlines, {}, &Bloodline::name, &Bloodline::name));
+
+		const auto with = [](std::string a_species, std::vector<std::string> a_lines) {
+			auto s = Sample();
+			s.species = std::move(a_species);
+			s.bloodlines = std::move(a_lines);
+			return s;
+		};
+		CHECK(Validate(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" })).empty());
+		CHECK(Validate(c, with("human", { "nord", "Lizards.esp|SaurianRace" })) == std::vector{ Problem::kBloodlinesCannotMix });
+		CHECK(Validate(c, with("human", { "nord", "Demons.esp|DemonRace" })).empty());
+		CHECK(Validate(c, with("Demons.esp|DemonRace", { "Demons.esp|DemonRace", "nord" })).empty());
+		CHECK(Validate(c, with("mer", { "Elves.esp|TallElfRace", "nord" })).empty());
+
+		// A character of a modded race survives saving, and loading after the mod is removed.
+		IdentityStore store;
+		CHECK(store.Confirm(c, with("Lizards.esp|SaurianRace", { "Lizards.esp|SaurianRace" })).empty());
+		IdentityStore loaded;
+		CHECK(loaded.Load(*store.Save()));
+		CHECK(loaded.Get() == store.Get());
+
+		auto none = a_catalog;
+		CHECK(AddModRaces(none, {}, rules).empty());
+		CHECK(none.bloodlines.size() == a_catalog.bloodlines.size());
+	}
 }
 
 int main()
@@ -265,6 +336,7 @@ int main()
 	TestCatalog(catalog);
 	TestRules(catalog);
 	TestStore(catalog);
+	TestModRaces(catalog);
 	std::printf("%d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

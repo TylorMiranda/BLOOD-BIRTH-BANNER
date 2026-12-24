@@ -13,6 +13,24 @@
 - `species.json`: `mixesWith` lists the species a second bloodline may come from. It must be listed on both sides.
 - `bloodlines.json`: `race` is the editor ID of the playable race the bloodline uses.
 
+## Races from other mods
+
+Every playable race in the load order that is not one of the ten vanilla races is added automatically as a bloodline. By default it is its own species and does not mix. Vampire forms of a race are skipped. What was added is listed in `BloodBirthBanner.log`.
+
+To change that for a race, put a JSON file with any name in `SKSE/Plugins/BloodBirthBanner/compat`. Every field except `race` is optional:
+
+    [
+      { "race": "SomeElves.esp|TallElfRace", "species": "mer", "name": "Highborn" },
+      { "race": "SomeDemons.esp|DemonRace", "mixesWith": ["human", "mer"] },
+      { "race": "SomeMod.esp|DebugRace", "hide": true }
+    ]
+
+- `race`: the plugin that adds the race and its editor ID. The log shows both.
+- `species`: joins an existing species and follows its mixing rules.
+- `mixesWith`: for a race that stays its own species. Applied in both directions.
+
+Saves store the plugin name and editor ID, so load order changes are safe.
+
 ## Rules
 
 - One bloodline counts 100%. Two count 50% each. The first sets the race and must belong to the chosen species.

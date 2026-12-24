@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test:
@@ -50,6 +50,7 @@ jobs:
           $dll = Get-ChildItem -Recurse build -Filter BloodBirthBanner.dll | Select-Object -First 1
           if (-not $dll) { throw "BloodBirthBanner.dll was not built" }
           Copy-Item $dll.FullName package/SKSE/Plugins
+          Compress-Archive -Path package/* -DestinationPath BloodBirthBanner.zip
 
       # Uploaded as a folder, so the download is itself a zip MO2 can install.
       - uses: actions/upload-artifact@v4
@@ -62,3 +63,12 @@ jobs:
         with:
           name: BloodBirthBanner-pdb
           path: build/**/BloodBirthBanner.pdb
+
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          tag_name: latest
+          name: Blood, Birth, & Banner (latest development build)
+          body: "Development build from ${{ github.sha }}. Nothing is playable yet. For testing only."
+          prerelease: true
+          files: BloodBirthBanner.zip

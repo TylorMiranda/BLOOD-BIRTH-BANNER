@@ -132,7 +132,7 @@ namespace BBB::Core
 			}
 			std::map<std::string_view, int> seen;
 			for (const auto& e : a_list) {
-				if (e.id.empty() || e.id.size() > 64 || e.name.empty()) {
+				if (e.id.empty() || e.id.size() > 512 || e.name.empty()) {
 					a_problems.push_back(std::string(a_name) + " has an entry with a bad id or no name: '" + e.id + "'");
 				}
 				if (++seen[e.id] == 2) {
