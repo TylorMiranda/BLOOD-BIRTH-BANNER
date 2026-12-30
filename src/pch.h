@@ -18,4 +18,9 @@
 #	undef ERROR
 #endif
 
+// Same for PlaySound and RE::PlaySound.
+#ifdef PlaySound
+#	undef PlaySound
+#endif
+
 using namespace std::literals;
