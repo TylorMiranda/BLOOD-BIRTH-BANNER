@@ -1,13 +1,23 @@
 #include "Commands.h"
 #include "Data.h"
+#include "Menu.h"
 #include "Storage.h"
 
 namespace
 {
 	void OnMessage(SKSE::MessagingInterface::Message* a_message)
 	{
-		if (a_message->type == SKSE::MessagingInterface::kDataLoaded) {
+		switch (a_message->type) {
+		case SKSE::MessagingInterface::kDataLoaded:
 			BBB::Data::AddModRaces();
+			BBB::Menu::Register();
+			break;
+		case SKSE::MessagingInterface::kNewGame:
+		case SKSE::MessagingInterface::kPreLoadGame:
+			BBB::Menu::Reset();
+			break;
+		default:
+			break;
 		}
 	}
 }

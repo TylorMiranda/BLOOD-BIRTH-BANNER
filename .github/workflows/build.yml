@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Menu base files match their source
+        run: python3 tools/make_shell.py && git diff --exit-code data/Interface
       - name: Core tests
         run: |
           g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc -isystem lib tests/test_core.cpp -o test_core
@@ -69,6 +71,6 @@ jobs:
         with:
           tag_name: latest
           name: Blood, Birth, & Banner (latest development build)
-          body: "Development build from ${{ github.sha }}. Nothing is playable yet. For testing only."
+          body: "Development build from ${{ github.sha }}. Not tested in game. For testing only."
           prerelease: true
           files: BloodBirthBanner.zip

@@ -1,3 +1,4 @@
+#include "Core/Flow.h"
 #include "Core/Identity.h"
 #include "Core/ModRaces.h"
 
@@ -352,6 +353,124 @@ namespace
 		CHECK(AddModRaces(none, {}, rules).empty());
 		CHECK(none.bloodlines.size() == a_catalog.bloodlines.size());
 	}
+
+	void TestFlow(const Catalog& a_catalog)
+	{
+		using R = Flow::Result;
+
+		// A Nord: species and blood are known, nothing else is.
+		Flow f(a_catalog, "NordRace", "Nord");
+		CHECK(f.IsUsable());
+		CHECK(f.PickedSpecies()->id == "human");
+		CHECK(f.PickedFirst()->id == "nord");
+		CHECK(f.Rows().size() == 5);
+		CHECK(f.Accept() == R::kChanged);
+		CHECK(f.CurrentStep() == Step::kFirstBlood);
+
+		// Breton blood asks first, and staying puts the highlight back.
+		for (int i = 0; i < 3; ++i) {
+			f.Vertical(1);
+		}
+		CHECK(f.PickedFirst()->id == "breton");
+		f.Accept();
+		CHECK(f.Asking() == "Breton");
+		CHECK(f.AskingButton() == 1);
+		CHECK(f.Accept() == R::kChanged);
+		CHECK(f.Asking().empty() && f.PickedFirst()->id == "nord" && f.CurrentStep() == Step::kFirstBlood);
+
+		// Changing the character reopens creation; coming back as a Breton starts over with that race.
+		for (int i = 0; i < 3; ++i) {
+			f.Vertical(1);
+		}
+		f.Accept();
+		f.Horizontal(1);
+		CHECK(f.Accept() == R::kChangeCharacter);
+		f.SetRace("BretonRace", "Breton");
+		CHECK(f.CurrentStep() == Step::kSpecies);
+		CHECK(!f.PickedFirst());  // Breton and Reachman both fit
+		f.SetRace("NordRace", "Nord");
+
+		// Another species asks too.
+		f.Vertical(1);
+		f.Accept();
+		CHECK(f.Asking() == "Mer");
+		f.Back();
+		CHECK(f.PickedSpecies()->id == "human" && f.PickedFirst()->id == "nord");
+
+		// Enter does nothing until something is highlighted, on every later screen.
+		f.Accept();
+		f.Accept();
+		CHECK(f.CurrentStep() == Step::kSecondBlood);
+		CHECK(f.Accept() == R::kNothing);
+		f.Vertical(1);
+		CHECK(!f.PickedSecond());
+		f.Vertical(1);
+		CHECK(f.PickedSecond()->id == "colovian");
+		f.Accept();
+		CHECK(f.CurrentStep() == Step::kBirthplace);
+		CHECK(f.Accept() == R::kNothing);
+		CHECK(f.Heading() == "Skyrim, 1 of 10");
+		f.Horizontal(1);
+		CHECK(f.Heading() == "Cyrodiil, 2 of 10");
+		f.Vertical(1);
+		f.Vertical(1);
+		CHECK(f.PickedOption(Step::kBirthplace)->id == "bruma");
+		f.Accept();
+		CHECK(f.Accept() == R::kNothing);
+		f.Horizontal(1);
+		f.Accept();
+		CHECK(f.CurrentStep() == Step::kBanner);
+		CHECK(f.Accept() == R::kNothing);
+		f.Vertical(1);
+		f.Accept();
+		CHECK(f.Accept() == R::kNothing);
+		f.Horizontal(-1);
+		CHECK(f.Heading().ends_with("15 of 15"));
+		f.Vertical(-1);
+		f.Accept();
+		CHECK(f.CurrentStep() == Step::kReview && f.Position() == 6);
+		CHECK(f.Accept() == R::kConfirm);
+		CHECK(Validate(a_catalog, f.GetChoices(), "NordRace").empty());
+		CHECK((f.GetChoices().bloodlines == std::vector<std::string>{ "nord", "colovian" }));
+
+		// Going back keeps the answers.
+		f.Back();
+		f.Back();
+		CHECK(f.PickedOption(Step::kBanner));
+		CHECK(f.PickedOption(Step::kBirthplace)->id == "bruma");
+
+		// Khajiit have no second blood, both ways.
+		Flow k(a_catalog, "KhajiitRace", "Khajiit");
+		k.Accept();
+		k.Accept();
+		CHECK(k.CurrentStep() == Step::kBirthplace);
+		k.Back();
+		CHECK(k.CurrentStep() == Step::kFirstBlood);
+		k.Back();
+		CHECK(k.Back() == R::kLater);
+
+		CHECK(!Flow(a_catalog, "WolfRace", "Wolf").IsUsable());
+
+		// No way of moving the date leaves the allowed years.
+		Flow d(a_catalog, "KhajiitRace", "Khajiit");
+		d.Accept();
+		d.Accept();
+		d.Vertical(1);
+		d.Accept();
+		CHECK(d.CurrentStep() == Step::kBirthdate);
+		unsigned x = 7;
+		for (int i = 0; i < 20000; ++i) {
+			x = x * 1103515245u + 12345u;
+			if ((x >> 16) % 4 == 0) {
+				d.Vertical(1);
+			}
+			d.Horizontal((x >> 20) % 2 ? 1 : -1);
+			if (!IsAllowedBirthdate(d.Birthdate())) {
+				CHECK(false);
+				break;
+			}
+		}
+	}
 }
 
 int main()
@@ -363,6 +482,7 @@ int main()
 	TestRules(catalog);
 	TestStore(catalog);
 	TestModRaces(catalog);
+	TestFlow(catalog);
 	std::printf("%d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

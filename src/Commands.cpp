@@ -1,6 +1,7 @@
 #include "Commands.h"
 
 #include "Data.h"
+#include "Menu.h"
 #include "Storage.h"
 
 namespace BBB::Commands
@@ -82,6 +83,16 @@ namespace BBB::Commands
 			}
 			return true;
 		}
+
+		bool OpenMenu(const RE::SCRIPT_PARAMETER*, RE::SCRIPT_FUNCTION::ScriptData*, RE::TESObjectREFR*, RE::TESObjectREFR*, RE::Script*, RE::ScriptLocals*, double&, std::uint32_t&)
+		{
+			if (Storage::Get()) {
+				Say("3B: this character's identity is already set.");
+			} else {
+				Say(Menu::Open() ? "3B: close the console to see the menu." : "3B: the menu could not open. See BloodBirthBanner.log.");
+			}
+			return true;
+		}
 	}
 
 	void Register()
@@ -95,6 +106,7 @@ namespace BBB::Commands
 		constexpr std::array commands{
 			Command{ "BBBShow", "Shows this character's Blood, Birth, & Banner identity", &Show },
 			Command{ "BBBTest", "Permanently sets a sample identity on this character", &Test },
+			Command{ "BBBMenu", "Opens the Blood, Birth, & Banner menu", &OpenMenu },
 		};
 
 		std::size_t next = 0;

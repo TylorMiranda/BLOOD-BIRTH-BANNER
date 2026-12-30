@@ -2,6 +2,6 @@
 
 namespace BBB::Commands
 {
-	// Development console commands: BBBShow and BBBTest.
+	// Development console commands: BBBShow, BBBTest and BBBMenu.
 	void Register();
 }

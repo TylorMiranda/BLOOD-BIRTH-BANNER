@@ -41,6 +41,24 @@ Saves store the plugin name and editor ID, so load order changes are safe.
 - An identity is confirmed once. Its birthsign is stored with it.
 - An identity written by a newer version of the mod is left untouched in the save.
 
+## Menu
+
+- Opens when character creation closes, if the character has no identity. Backing out with Later leaves it unanswered; it opens again after character creation.
+- `src/Core/Flow.h` holds the behaviour and is tested. `src/Menu.cpp` only draws it and reads input.
+- It is a native game menu, so it takes its look from whatever UI mods are installed:
+  - Font: the game's `$EverywhereMediumFont`, set by `fontconfig.txt`.
+  - Window: `deardiary_dm/messagebox/messagebox_BG.swf` for UIs built on Dear Diary, otherwise the background of the installed `messagebox.swf`.
+  - Button icons: `skyui/buttonart.swf`, otherwise the button's name in brackets.
+  - If a panel cannot be loaded within two seconds, the menu keeps its own.
+- The window covers two thirds of the screen, up to 94% of the height on small screens, and is never wider than 2.1 to 1.
+- `data/Interface/*.swf` are written by `tools/make_shell.py`. They hold text templates and imports only.
+
+## Artwork
+
+- `look.json` holds the placeholder shapes, cloth colors and descriptions.
+- A DDS file in `Interface/BloodBirthBanner/art` replaces the placeholder of the same name. Folders: `species`, `bloodline`, `border`, `map`, `sign`, `constellation`, `banner`, `background`, and `pole.dds`. File names are the option's id, or the group's name in lower case with underscores, for example `map/high_rock.dds`.
+- `species/other` and `bloodline/other` are used for modded races without their own.
+
 ## Tests
 
     g++ -std=c++23 -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc -isystem lib tests/test_core.cpp -o test_core && ./test_core
@@ -51,3 +69,4 @@ Only when `testCommands` is true in `settings.json`. Turn it off for release.
 
 - `BBBShow`: prints the character's identity.
 - `BBBTest`: permanently sets a sample identity that fits the character's race. Use a throwaway save.
+- `BBBMenu`: opens the menu if the character has no identity.

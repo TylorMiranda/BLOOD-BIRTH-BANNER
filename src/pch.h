@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>

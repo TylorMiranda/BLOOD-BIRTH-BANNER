@@ -22,9 +22,9 @@ Your future remains your own.
 
 ## Status
 
-In development. The identity rules and save storage are written. There is no menu yet, so nothing is playable, and the pre-release is a development build for testing only.
+In development. The menu, identity rules and save storage are written but have not been tested in game. Choices have no gameplay effects yet. The pre-release is a development build for testing only.
 
-Playable races added by other mods are picked up automatically. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Playable races added by other mods are picked up automatically, and the menu takes its font, window and button icons from the UI mods you have installed. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Requirements
 
